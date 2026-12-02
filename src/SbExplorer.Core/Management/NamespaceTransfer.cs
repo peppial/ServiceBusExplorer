@@ -72,19 +72,18 @@ public sealed class NamespaceTransfer(IEntityService entities)
         {
             foreach (var entity in only)
             {
-                var parts = entity.Path.Split('/');
                 switch (entity.Kind)
                 {
                     case EntityKind.Topic:
                         topicSelection[entity.Name] = null;
                         break;
                     case EntityKind.Subscription or EntityKind.Rule:
-                        if (!topicSelection.TryGetValue(parts[0], out var set))
+                        if (!topicSelection.TryGetValue(entity.TopicName, out var set))
                         {
-                            topicSelection[parts[0]] = set = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                            topicSelection[entity.TopicName] = set = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                         }
 
-                        set?.Add(parts[2]);
+                        set?.Add(entity.SubscriptionName!);
                         break;
                 }
             }

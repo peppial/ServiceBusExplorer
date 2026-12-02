@@ -302,8 +302,7 @@ internal sealed class InMemoryEntityService : IEntityService
     public Task DeleteAsync(EntityInfo entity, CancellationToken cancellationToken = default)
     {
         Assert.Equal(EntityKind.Rule, entity.Kind);
-        var parts = entity.Path.Split('/');
-        Rules[EntityInfo.SubscriptionPath(parts[0], parts[2])].RemoveAll(r => r.Name == entity.Name);
+        Rules[EntityInfo.SubscriptionPath(entity.TopicName, entity.SubscriptionName!)].RemoveAll(r => r.Name == entity.Name);
         return Task.CompletedTask;
     }
     public Task SetStatusAsync(EntityInfo entity, EntityStatusValue status, CancellationToken cancellationToken = default) => throw new NotSupportedException();

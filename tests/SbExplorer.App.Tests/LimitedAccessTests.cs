@@ -59,7 +59,7 @@ public class LimitedAccessTests
         var vm = Create("orders");
         await vm.RefreshCommand.ExecuteAsync(null);
 
-        _dialogs.PromptResult = "a/b/c";
+        _dialogs.PromptResult = "a//b";
         await vm.AddEntityCommand.ExecuteAsync(null);
         Assert.True(vm.HasError);
 

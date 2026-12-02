@@ -540,15 +540,15 @@ public partial class ExplorerViewModel(
     /// <summary>Refreshes the tree, expanding the parents of <paramref name="path"/> and selecting it.</summary>
     private async Task ReloadAndSelectAsync(string path)
     {
-        var parts = path.Split('/');
-        if (parts.Length >= 3)
+        var (topic, subscription) = EntityInfo.SplitPath(path);
+        if (subscription is not null)
         {
-            _expandAfterRefresh.Add(parts[0]);
+            _expandAfterRefresh.Add(topic);
         }
 
-        if (parts.Length >= 5)
+        if (subscription is not null && path.Contains("/Rules/", StringComparison.Ordinal))
         {
-            _expandAfterRefresh.Add(EntityInfo.SubscriptionPath(parts[0], parts[2]));
+            _expandAfterRefresh.Add(EntityInfo.SubscriptionPath(topic, subscription));
         }
 
         _selectAfterRefresh = path;
@@ -575,20 +575,20 @@ public partial class ExplorerViewModel(
         Report(message, isError: true);
     }
 
-    private string? SelectedTopic => SelectedNode is GroupNodeViewModel group ? group.Parent.Entity.Path.Split('/')[0] : SelectedEntity switch
+    private string? SelectedTopic => SelectedNode is GroupNodeViewModel group ? group.Parent.Entity.TopicName : SelectedEntity switch
     {
         { Kind: EntityKind.Topic } topic => topic.Name,
-        { Kind: EntityKind.Subscription or EntityKind.Rule } child => child.Path.Split('/')[0],
+        { Kind: EntityKind.Subscription or EntityKind.Rule } child => child.TopicName,
         _ => null,
     };
 
     private (string Topic, string Subscription)? SelectedSubscription =>
         SelectedNode is GroupNodeViewModel { Parent.Entity: { Kind: EntityKind.Subscription } owner }
-            ? (owner.Path.Split('/')[0], owner.Name)
+            ? (owner.TopicName, owner.Name)
             : SelectedEntity switch
     {
-        { Kind: EntityKind.Subscription } s => (s.Path.Split('/')[0], s.Name),
-        { Kind: EntityKind.Rule } r => (r.Path.Split('/')[0], r.Path.Split('/')[2]),
+        { Kind: EntityKind.Subscription } s => (s.TopicName, s.Name),
+        { Kind: EntityKind.Rule } r => (r.TopicName, r.SubscriptionName!),
         _ => null,
     };
 

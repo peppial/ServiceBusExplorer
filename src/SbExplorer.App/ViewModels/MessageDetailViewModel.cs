@@ -13,12 +13,28 @@ public partial class MessageDetailViewModel : ObservableObject
 {
     private readonly IDialogService _dialogs;
     private readonly FormattedBody _formatted;
+    private readonly ReadOnlyMemory<byte> _body;
+    private readonly string? _decompressionNote;
 
-    public MessageDetailViewModel(MessageInfo message, IDialogService dialogs)
+    public MessageDetailViewModel(MessageInfo message, IDialogService dialogs, PayloadDecompression decompression = PayloadDecompression.None)
     {
         Message = message;
         _dialogs = dialogs;
-        _formatted = MessageBodyFormatter.Format(message.Body.Span, message.ContentType);
+        _body = message.Body;
+        if (decompression != PayloadDecompression.None && !message.Body.IsEmpty)
+        {
+            if (PayloadDecoder.TryDecompress(message.Body, decompression, out var decompressed))
+            {
+                _body = decompressed;
+                _decompressionNote = $" · {decompression} decompressed from {DisplayFormat.Size(message.Body.Length)}";
+            }
+            else
+            {
+                _decompressionNote = $" · not valid {decompression} data, showing raw body";
+            }
+        }
+
+        _formatted = MessageBodyFormatter.Format(_body.Span, message.ContentType);
 
         SystemProperties = BuildSystemProperties(message);
         ApplicationProperties = message.ApplicationProperties
@@ -41,7 +57,7 @@ public partial class MessageDetailViewModel : ObservableObject
 
     public string BodyText => _formatted.Format == BodyFormat.Empty
         ? "(empty body)"
-        : ShowHex && CanToggleHex ? MessageBodyFormatter.HexDump(Message.Body.Span) : _formatted.Text;
+        : ShowHex && CanToggleHex ? MessageBodyFormatter.HexDump(_body.Span) : _formatted.Text;
 
     public string BodySummary
     {
@@ -56,7 +72,7 @@ public partial class MessageDetailViewModel : ObservableObject
                 _ => "Empty",
             };
             var bodyType = Message.BodyType == "Data" ? string.Empty : $" · AMQP {Message.BodyType} body";
-            return $"{format} · {DisplayFormat.Size(Message.Body.Length)}{bodyType}";
+            return $"{format} · {DisplayFormat.Size(_body.Length)}{bodyType}{_decompressionNote}";
         }
     }
 
@@ -74,7 +90,7 @@ public partial class MessageDetailViewModel : ObservableObject
             _ => "bin",
         };
         var name = string.IsNullOrWhiteSpace(Message.MessageId) ? $"message-{Message.SequenceNumber}" : Message.MessageId;
-        return _dialogs.SaveFileAsync($"{SafeFileName(name)}.{extension}", Message.Body);
+        return _dialogs.SaveFileAsync($"{SafeFileName(name)}.{extension}", _body);
     }
 
     private static string SafeFileName(string name) =>

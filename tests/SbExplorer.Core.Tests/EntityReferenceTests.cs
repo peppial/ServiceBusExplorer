@@ -9,6 +9,8 @@ public class EntityReferenceTests
     [InlineData(" /orders/ ", EntityKind.Queue, "orders", "orders")]
     [InlineData("events/billing", EntityKind.Subscription, "billing", "events/Subscriptions/billing")]
     [InlineData("events/subscriptions/billing", EntityKind.Subscription, "billing", "events/Subscriptions/billing")]
+    [InlineData("a/b/trade.load/fee", EntityKind.Subscription, "fee", "a/b/trade.load/Subscriptions/fee")]
+    [InlineData("a/b/trade.load/Subscriptions/fee", EntityKind.Subscription, "fee", "a/b/trade.load/Subscriptions/fee")]
     public void Parses_queue_and_subscription_names(string text, EntityKind kind, string name, string path)
     {
         Assert.True(EntityReference.TryParse(text, out var entity, out var error), error);
@@ -20,8 +22,6 @@ public class EntityReferenceTests
     [Theory]
     [InlineData("")]
     [InlineData("a//b")]
-    [InlineData("a/b/c")]
-    [InlineData("a/Subscriptions/b/c")]
     public void Rejects_other_shapes(string text)
     {
         Assert.False(EntityReference.TryParse(text, out _, out var error));

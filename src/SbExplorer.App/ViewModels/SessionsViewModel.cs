@@ -30,7 +30,7 @@ public partial class SessionsViewModel(
     public ObservableCollection<SessionRowViewModel> Sessions { get; } = [];
 
     private MessageSource EntitySource => Entity.Kind == EntityKind.Subscription
-        ? MessageSource.ForSubscription(Entity.Path.Split('/')[0], Entity.Name)
+        ? MessageSource.ForSubscription(Entity.TopicName, Entity.Name)
         : MessageSource.ForQueue(Entity.Name);
 
     [ObservableProperty]

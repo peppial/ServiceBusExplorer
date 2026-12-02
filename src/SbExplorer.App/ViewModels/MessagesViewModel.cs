@@ -79,7 +79,7 @@ public partial class MessagesViewModel : ObservableObject, IAsyncDisposable
         get
         {
             var source = Entity.Kind == EntityKind.Subscription
-                ? MessageSource.ForSubscription(Entity.Path.Split('/')[0], Entity.Name, SelectedSubQueue.Kind)
+                ? MessageSource.ForSubscription(Entity.TopicName, Entity.Name, SelectedSubQueue.Kind)
                 : MessageSource.ForQueue(Entity.Name, SelectedSubQueue.Kind);
             return SessionId is null ? source : source.ForSession(SessionId);
         }
@@ -125,6 +125,13 @@ public partial class MessagesViewModel : ObservableObject, IAsyncDisposable
     [ObservableProperty]
     private string _fromSequence = string.Empty;
 
+    /// <summary>Applied to every message's body in the detail view; kept here because the detail is rebuilt per selection.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Detail))]
+    private PayloadDecompression _decompression = PayloadDecompression.None;
+
+    public IReadOnlyList<PayloadDecompression> DecompressionOptions => PayloadDecoder.Options;
+
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Detail))]
     [NotifyCanExecuteChangedFor(nameof(CompleteCommand), nameof(AbandonCommand), nameof(DeadLetterCommand), nameof(DeferCommand),
@@ -163,7 +170,7 @@ public partial class MessagesViewModel : ObservableObject, IAsyncDisposable
     public bool HasMoreToPeek { get; private set; }
     public string? SelectionSummary => SelectedRows.Count > 1 ? $"{SelectedRows.Count} selected" : null;
 
-    public MessageDetailViewModel? Detail => SelectedMessage is null ? null : new MessageDetailViewModel(SelectedMessage.Message, _dialogs);
+    public MessageDetailViewModel? Detail => SelectedMessage is null ? null : new MessageDetailViewModel(SelectedMessage.Message, _dialogs, Decompression);
 
     async partial void OnSelectedSubQueueChanged(SubQueueOption value)
     {
