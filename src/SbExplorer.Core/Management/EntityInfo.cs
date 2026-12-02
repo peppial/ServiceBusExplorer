@@ -41,6 +41,28 @@ public sealed record EntityInfo
 
     public bool IsDisabled => !string.Equals(Status, "Active", StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>The topic this subscription or rule belongs to. Topic names may contain '/', so paths are never split on it.</summary>
+    public string TopicName => SplitPath(Path).Topic;
+
+    /// <summary>The subscription a rule belongs to, or the subscription itself; null for queues and topics.</summary>
+    public string? SubscriptionName => SplitPath(Path).Subscription;
+
+    /// <summary>
+    /// Splits <c>topic/Subscriptions/sub[/Rules/rule]</c> into topic and subscription. The topic name may itself
+    /// contain slashes (<c>a/b/c</c>), so the markers are searched from the end rather than splitting on '/'.
+    /// Queue and topic paths come back as (path, null).
+    /// </summary>
+    public static (string Topic, string? Subscription) SplitPath(string path)
+    {
+        const string subscriptions = "/Subscriptions/";
+        var rules = path.LastIndexOf("/Rules/", StringComparison.Ordinal);
+        var subscriptionPath = rules >= 0 ? path[..rules] : path;
+        var marker = subscriptionPath.LastIndexOf(subscriptions, StringComparison.Ordinal);
+        return marker < 0
+            ? (path, null)
+            : (subscriptionPath[..marker], subscriptionPath[(marker + subscriptions.Length)..]);
+    }
+
     public static string SubscriptionPath(string topic, string subscription) => $"{topic}/Subscriptions/{subscription}";
 
     public static string RulePath(string topic, string subscription, string rule) =>

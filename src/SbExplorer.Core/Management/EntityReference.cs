@@ -27,10 +27,18 @@ public static class EntityReference
             return true;
         }
 
-        if (parts.Length == 2 || (parts.Length == 3 && parts[1].Equals("Subscriptions", StringComparison.OrdinalIgnoreCase)))
+        // Topic names may contain '/', so a bare "a/b/c" is read as topic "a/b" with subscription "c".
+        // Write topic/Subscriptions/sub to be explicit.
+        if (parts.Length >= 2)
         {
-            var topic = parts[0];
             var subscription = parts[^1];
+            var rest = parts[..^1];
+            if (rest.Length >= 2 && rest[^1].Equals("Subscriptions", StringComparison.OrdinalIgnoreCase))
+            {
+                rest = rest[..^1];
+            }
+
+            var topic = string.Join('/', rest);
             entity = Create(EntityKind.Subscription, subscription, EntityInfo.SubscriptionPath(topic, subscription));
             return true;
         }

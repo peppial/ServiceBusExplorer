@@ -56,7 +56,8 @@ public sealed class AzureEntityService(ServiceBusAdministrationClient administra
 
     public async Task<EntityInfo> GetEntityAsync(EntityInfo reference, CancellationToken cancellationToken = default)
     {
-        var parts = reference.Path.Split('/');
+        var topicName = reference.TopicName;
+        var subscriptionName = reference.SubscriptionName!;
         switch (reference.Kind)
         {
             case EntityKind.Queue:
@@ -73,12 +74,12 @@ public sealed class AzureEntityService(ServiceBusAdministrationClient administra
             }
             case EntityKind.Subscription:
             {
-                var subscription = administration.GetSubscriptionAsync(parts[0], reference.Name, cancellationToken);
-                var runtime = administration.GetSubscriptionRuntimePropertiesAsync(parts[0], reference.Name, cancellationToken);
+                var subscription = administration.GetSubscriptionAsync(topicName, reference.Name, cancellationToken);
+                var runtime = administration.GetSubscriptionRuntimePropertiesAsync(topicName, reference.Name, cancellationToken);
                 return EntityMapper.Subscription((await subscription).Value, (await runtime).Value);
             }
             default:
-                return EntityMapper.Rule(parts[0], parts[2], (await administration.GetRuleAsync(parts[0], parts[2], reference.Name, cancellationToken)).Value);
+                return EntityMapper.Rule(topicName, subscriptionName, (await administration.GetRuleAsync(topicName, subscriptionName, reference.Name, cancellationToken)).Value);
         }
     }
 
@@ -140,20 +141,20 @@ public sealed class AzureEntityService(ServiceBusAdministrationClient administra
 
     public Task DeleteAsync(EntityInfo entity, CancellationToken cancellationToken = default)
     {
-        var parts = entity.Path.Split('/');
+        var topicName = entity.TopicName;
         return entity.Kind switch
         {
             EntityKind.Queue => administration.DeleteQueueAsync(entity.Name, cancellationToken),
             EntityKind.Topic => administration.DeleteTopicAsync(entity.Name, cancellationToken),
-            EntityKind.Subscription => administration.DeleteSubscriptionAsync(parts[0], entity.Name, cancellationToken),
-            EntityKind.Rule => administration.DeleteRuleAsync(parts[0], parts[2], entity.Name, cancellationToken),
+            EntityKind.Subscription => administration.DeleteSubscriptionAsync(topicName, entity.Name, cancellationToken),
+            EntityKind.Rule => administration.DeleteRuleAsync(topicName, entity.SubscriptionName!, entity.Name, cancellationToken),
             _ => throw new ArgumentOutOfRangeException(nameof(entity), entity.Kind, null),
         };
     }
 
     public async Task SetStatusAsync(EntityInfo entity, EntityStatusValue status, CancellationToken cancellationToken = default)
     {
-        var parts = entity.Path.Split('/');
+        var topicName = entity.TopicName;
         var value = DefinitionMapper.ToStatus(status);
         switch (entity.Kind)
         {
@@ -168,7 +169,7 @@ public sealed class AzureEntityService(ServiceBusAdministrationClient administra
                 await administration.UpdateTopicAsync(topic, cancellationToken);
                 break;
             case EntityKind.Subscription:
-                var subscription = (await administration.GetSubscriptionAsync(parts[0], entity.Name, cancellationToken)).Value;
+                var subscription = (await administration.GetSubscriptionAsync(topicName, entity.Name, cancellationToken)).Value;
                 subscription.Status = value;
                 await administration.UpdateSubscriptionAsync(subscription, cancellationToken);
                 break;

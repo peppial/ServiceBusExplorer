@@ -59,4 +59,41 @@ public class MessageDetailViewModelTests
         Assert.Equal("order_1.txt", saved.Name);
         Assert.Equal("hi"u8.ToArray(), saved.Content);
     }
+
+    private static byte[] Gzip(string text)
+    {
+        using var output = new MemoryStream();
+        using (var gzip = new System.IO.Compression.GZipStream(output, System.IO.Compression.CompressionMode.Compress))
+        {
+            gzip.Write(System.Text.Encoding.UTF8.GetBytes(text));
+        }
+
+        return output.ToArray();
+    }
+
+    [Fact]
+    public async Task Gzip_body_is_decompressed_when_selected()
+    {
+        var message = new MessageInfo { MessageId = "m1", Body = Gzip("""{"a":1}""") };
+
+        Assert.StartsWith("00000000", new MessageDetailViewModel(message, _dialogs).BodyText);
+
+        var vm = new MessageDetailViewModel(message, _dialogs, PayloadDecompression.GZip);
+        Assert.StartsWith("{\n", vm.BodyText.ReplaceLineEndings("\n"));
+        Assert.Contains("GZip decompressed from", vm.BodySummary);
+
+        await vm.SaveBodyCommand.ExecuteAsync(null);
+        var saved = _dialogs.SavedFiles.Single();
+        Assert.Equal("m1.json", saved.Name);
+        Assert.Equal("""{"a":1}"""u8.ToArray(), saved.Content);
+    }
+
+    [Fact]
+    public void Invalid_compressed_data_falls_back_to_the_raw_body()
+    {
+        var vm = new MessageDetailViewModel(new MessageInfo { Body = "plain text"u8.ToArray() }, _dialogs, PayloadDecompression.GZip);
+
+        Assert.Equal("plain text", vm.BodyText);
+        Assert.Contains("not valid GZip data", vm.BodySummary);
+    }
 }

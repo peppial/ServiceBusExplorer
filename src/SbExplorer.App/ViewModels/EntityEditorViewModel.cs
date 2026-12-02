@@ -237,7 +237,8 @@ public partial class EntityEditorViewModel : ObservableObject
 
     public static async Task<EntityEditorViewModel> EditAsync(IEntityService entities, EntityInfo entity, CancellationToken cancellationToken = default)
     {
-        var parts = entity.Path.Split('/');
+        var topicName = entity.TopicName;
+        var subscriptionName = entity.SubscriptionName;
         switch (entity.Kind)
         {
             case EntityKind.Queue:
@@ -256,15 +257,15 @@ public partial class EntityEditorViewModel : ObservableObject
             }
             case EntityKind.Subscription:
             {
-                var editor = new EntityEditorViewModel(entities, EntityKind.Subscription, false, parts[0], null);
-                editor.Load(await entities.GetSubscriptionAsync(parts[0], entity.Name, cancellationToken));
+                var editor = new EntityEditorViewModel(entities, EntityKind.Subscription, false, topicName, null);
+                editor.Load(await entities.GetSubscriptionAsync(topicName, entity.Name, cancellationToken));
                 editor._baseline = editor.BuildSubscription();
                 return editor;
             }
             default:
             {
-                var editor = new EntityEditorViewModel(entities, EntityKind.Rule, false, parts[0], parts[2]);
-                editor.Load(await entities.GetRuleAsync(parts[0], parts[2], entity.Name, cancellationToken));
+                var editor = new EntityEditorViewModel(entities, EntityKind.Rule, false, topicName, subscriptionName);
+                editor.Load(await entities.GetRuleAsync(topicName, subscriptionName!, entity.Name, cancellationToken));
                 return editor;
             }
         }
